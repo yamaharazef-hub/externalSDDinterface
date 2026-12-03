@@ -302,14 +302,9 @@ export class DriveWatcher extends EventEmitter {
         const before = previous.get(drive.id)
         if (!before) {
           changed = true
-          if (drive.isExternal) this.emit('connected', drive)
-        } else if (!before.isExternal && drive.isExternal) {
-          // The first scan may have used the native fallback (which cannot
-          // identify the bus). Once the richer query succeeds, treat the
-          // drive as newly connected so auto-open still fires.
-          changed = true
-          this.emit('connected', drive)
+          if (isAutoOpenCandidate(drive)) this.emit('connected', drive)
         } else if (
+          before.isExternal !== drive.isExternal ||
           before.freeBytes !== drive.freeBytes ||
           before.totalBytes !== drive.totalBytes ||
           before.name !== drive.name
@@ -332,4 +327,16 @@ export class DriveWatcher extends EventEmitter {
 
 export function driveKey(drive: DriveInfo): string {
   return `${drive.id}|${drive.serial ?? ''}`
+}
+
+/**
+ * Auto-open candidates. Many USB HDDs/enclosures report as fixed disks and
+ * some systems don't expose the USB bus, so any newly mounted non-system
+ * fixed volume is treated as a likely external drive. Network and optical
+ * volumes are excluded unless explicitly marked external.
+ */
+export function isAutoOpenCandidate(drive: DriveInfo): boolean {
+  if (drive.isExternal || drive.kind === 'removable') return true
+  if (drive.kind === 'network' || drive.kind === 'cdrom') return false
+  return drive.kind === 'fixed' && drive.id.toUpperCase() !== 'C:'
 }

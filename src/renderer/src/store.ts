@@ -251,7 +251,10 @@ export const useNexus = create<NexusState>()((set, get) => ({
 
       window.nexus.config.onChanged((nextConfig) => set({ config: nextConfig }))
 
-      const first = drives.find((drive) => drive.isExternal) ?? drives[0]
+      const first =
+        drives.find((drive) => drive.isExternal) ??
+        drives.find((drive) => drive.kind === 'fixed' && drive.id.toUpperCase() !== 'C:') ??
+        drives[0]
       if (first) {
         void get().navigate('left', first.root)
       }
