@@ -152,10 +152,16 @@ export interface PlatformInfo {
   appName: string
 }
 
+export interface DriveDiagnostics {
+  lastError: string | null
+  lastScanAt: number
+}
+
 /** IPC channel names — single source of truth for main + preload. */
 export const IPC = {
   platformInfo: 'app:platform-info',
   drivesList: 'drives:list',
+  drivesDiagnostics: 'drives:diagnostics',
   drivesChanged: 'drives:changed',
   driveConnected: 'drives:connected',
   fsList: 'fs:list',

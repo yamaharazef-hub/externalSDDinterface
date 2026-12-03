@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { DEFAULT_LIBRARIES } from '@shared/categories'
-import type { AppConfig, LibraryRule } from '@shared/types'
+import type { AppConfig, DriveDiagnostics, LibraryRule } from '@shared/types'
 import { Icon } from './icons'
 import { useNexus } from '../store'
 
@@ -32,6 +32,8 @@ export function SettingsModal(): JSX.Element {
   const updateConfig = useNexus((state) => state.updateConfig)
   const setSettingsOpen = useNexus((state) => state.setSettingsOpen)
   const addToast = useNexus((state) => state.addToast)
+  const refreshDrives = useNexus((state) => state.refreshDrives)
+  const [diagnostics, setDiagnostics] = useState<DriveDiagnostics | null>(null)
   const [draft, setDraft] = useState<AppConfig>(
     () =>
       config ?? {
@@ -47,6 +49,15 @@ export function SettingsModal(): JSX.Element {
 
   const close = (): void => setSettingsOpen(false)
   const isWindows = Boolean(platform?.isWindows)
+
+  useEffect(() => {
+    void window.nexus.drives.diagnostics().then(setDiagnostics)
+  }, [])
+
+  const rescan = async (): Promise<void> => {
+    await refreshDrives()
+    setDiagnostics(await window.nexus.drives.diagnostics())
+  }
 
   const patch = (value: Partial<AppConfig>): void => setDraft((current) => ({ ...current, ...value }))
 
@@ -187,6 +198,27 @@ export function SettingsModal(): JSX.Element {
                 <Icon name="grid" size={12} /> Grid
               </button>
             </div>
+          </div>
+        </section>
+
+        <section className="settings-section">
+          <div className="settings-section-title">Drive detection</div>
+          <div className="setting-row">
+            <div>
+              <div className="setting-name">Drive scanner</div>
+              <div className="setting-desc">
+                {!isWindows
+                  ? 'Not used on this platform — your OS handles mounting.'
+                  : diagnostics?.lastError
+                    ? `Last scan issue: ${diagnostics.lastError}`
+                    : diagnostics?.lastScanAt
+                      ? `Last scan OK · ${new Date(diagnostics.lastScanAt).toLocaleTimeString()}`
+                      : 'Waiting for the first scan…'}
+              </div>
+            </div>
+            <button className="btn" onClick={() => void rescan()}>
+              <Icon name="refresh" size={12} /> Rescan
+            </button>
           </div>
         </section>
 

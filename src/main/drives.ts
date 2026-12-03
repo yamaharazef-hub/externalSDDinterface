@@ -13,46 +13,58 @@ const execFileAsync = promisify(execFile)
 const WINDOWS_DRIVE_SCRIPT = String.raw`
 $ErrorActionPreference = 'SilentlyContinue'
 $ProgressPreference = 'SilentlyContinue'
-$externalDisks = @{}
-Get-Disk | Where-Object { $_.BusType -in @('USB', 'SD', 'MMC', 'Thunderbolt') } | ForEach-Object {
-  $externalDisks[[int]$_.Number] = [string]$_.BusType
-}
-$result = @(Get-CimInstance Win32_LogicalDisk | Where-Object {
-  $_.DriveType -eq 2 -or $_.DriveType -eq 3 -or $_.DriveType -eq 4 -or $_.DriveType -eq 5
-} | ForEach-Object {
-  $deviceId = [string]$_.DeviceID
-  $isExternalDisk = $false
-  $bus = ''
-  if ($deviceId -match '^[A-Za-z]:$') {
-    try {
-      $driveLetter = $deviceId.Substring(0, 1)
-      $partition = Get-Partition -DriveLetter $driveLetter -ErrorAction Stop
-      if ($partition -and $externalDisks.ContainsKey([int]$partition.DiskNumber)) {
-        $isExternalDisk = $true
-        $bus = $externalDisks[[int]$partition.DiskNumber]
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+$externalLetters = @{}
+try {
+  $externalDiskNumbers = @(Get-Disk -ErrorAction Stop |
+    Where-Object { $_.BusType -eq 'USB' -or $_.BusType -eq 'SD' -or $_.BusType -eq 'MMC' } |
+    ForEach-Object { [int]$_.Number })
+  if ($externalDiskNumbers.Count -gt 0) {
+    Get-Partition -ErrorAction Stop | ForEach-Object {
+      if ($_.DriveLetter -and $externalDiskNumbers -contains [int]$_.DiskNumber) {
+        $externalLetters[[string]$_.DriveLetter] = $true
       }
-    } catch {}
+    }
   }
-  $kind = switch ([int]$_.DriveType) {
-    2 { 'removable' }
-    3 { 'fixed' }
-    4 { 'network' }
-    5 { 'cdrom' }
-    default { 'unknown' }
-  }
+} catch {}
+
+$result = @(Get-CimInstance Win32_LogicalDisk | Where-Object { $_.DeviceID } | ForEach-Object {
+  $deviceId = [string]$_.DeviceID
+  $driveType = [int]$_.DriveType
+  $kind = 'unknown'
+  if ($driveType -eq 2) { $kind = 'removable' }
+  elseif ($driveType -eq 3) { $kind = 'fixed' }
+  elseif ($driveType -eq 4) { $kind = 'network' }
+  elseif ($driveType -eq 5) { $kind = 'cdrom' }
+
   $label = [string]$_.VolumeName
   if ([string]::IsNullOrWhiteSpace($label)) {
-    $label = if ($_.DriveType -eq 4) { 'Network Drive' } elseif ($_.DriveType -eq 5) { 'Optical Drive' } else { 'Local Disk' }
+    if ($driveType -eq 4) { $label = 'Network Drive' }
+    elseif ($driveType -eq 5) { $label = 'Optical Drive' }
+    else { $label = 'Local Disk' }
   }
+
+  $letter = ''
+  if ($deviceId -match '^[A-Za-z]:$') { $letter = $deviceId.Substring(0, 1) }
+  $isExternalDisk = $letter -ne '' -and $externalLetters.ContainsKey($letter)
+  $bus = ''
+  if ($isExternalDisk) { $bus = 'USB' }
+
+  $size = 0.0
+  if ($_.Size) { $size = [double]$_.Size }
+  $free = 0.0
+  if ($_.FreeSpace) { $free = [double]$_.FreeSpace }
+
   [PSCustomObject]@{
     id = $deviceId
     name = $label
     root = ($deviceId + '\')
     kind = $kind
     fileSystem = [string]$_.FileSystem
-    totalBytes = if ($_.Size) { [double]$_.Size } else { 0 }
-    freeBytes = if ($_.FreeSpace) { [double]$_.FreeSpace } else { 0 }
-    isExternal = ($_.DriveType -eq 2 -or $isExternalDisk)
+    totalBytes = $size
+    freeBytes = $free
+    isExternal = ($driveType -eq 2 -or $isExternalDisk)
     busType = $bus
     serial = [string]$_.VolumeSerialNumber
   }
@@ -85,7 +97,48 @@ function parseWindowsDrives(stdout: string): DriveInfo[] {
   }
 }
 
+let lastDriveError: string | null = null
+let lastDriveScanAt = 0
+
+export function getDriveDiagnostics(): { lastError: string | null; lastScanAt: number } {
+  return { lastError: lastDriveError, lastScanAt: lastDriveScanAt }
+}
+
+/**
+ * Fallback used when PowerShell is unavailable or its output cannot be parsed.
+ * It probes drive letters directly with statfs so the user can still browse
+ * every mounted volume even if the richer metadata query fails.
+ */
+async function listWindowsDrivesFallback(): Promise<DriveInfo[]> {
+  const letters = 'CDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+  const results = await Promise.all(
+    letters.map(async (letter): Promise<DriveInfo | null> => {
+      const root = `${letter}:\\`
+      try {
+        const stats = await statfs(root)
+        const totalBytes = Number(stats.blocks) * Number(stats.bsize)
+        if (totalBytes <= 0) return null
+        return {
+          id: `${letter}:`,
+          name: `Local Disk (${letter}:)`,
+          root,
+          kind: 'fixed',
+          totalBytes,
+          freeBytes: Number(stats.bavail) * Number(stats.bsize),
+          isExternal: false
+        }
+      } catch {
+        return null
+      }
+    })
+  )
+  return results
+    .filter((drive): drive is DriveInfo => drive !== null)
+    .sort((a, b) => a.id.localeCompare(b.id))
+}
+
 async function listWindowsDrives(): Promise<DriveInfo[]> {
+  lastDriveScanAt = Date.now()
   try {
     const { stdout } = await execFileAsync(
       'powershell.exe',
@@ -98,12 +151,18 @@ async function listWindowsDrives(): Promise<DriveInfo[]> {
         '-Command',
         WINDOWS_DRIVE_SCRIPT
       ],
-      { windowsHide: true, timeout: 20000, maxBuffer: 8 * 1024 * 1024 }
+      { windowsHide: true, timeout: 20000, maxBuffer: 8 * 1024 * 1024, encoding: 'utf8' }
     )
-    return parseWindowsDrives(stdout)
-  } catch {
-    return []
+    const drives = parseWindowsDrives(stdout)
+    if (drives.length > 0) {
+      lastDriveError = null
+      return drives
+    }
+    lastDriveError = 'PowerShell returned no volumes'
+  } catch (error) {
+    lastDriveError = error instanceof Error ? error.message : String(error)
   }
+  return listWindowsDrivesFallback()
 }
 
 async function describePosixMount(path: string, name: string, isExternal: boolean): Promise<DriveInfo | null> {
@@ -244,6 +303,12 @@ export class DriveWatcher extends EventEmitter {
         if (!before) {
           changed = true
           if (drive.isExternal) this.emit('connected', drive)
+        } else if (!before.isExternal && drive.isExternal) {
+          // The first scan may have used the native fallback (which cannot
+          // identify the bus). Once the richer query succeeds, treat the
+          // drive as newly connected so auto-open still fires.
+          changed = true
+          this.emit('connected', drive)
         } else if (
           before.freeBytes !== drive.freeBytes ||
           before.totalBytes !== drive.totalBytes ||

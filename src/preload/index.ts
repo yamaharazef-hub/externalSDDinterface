@@ -4,6 +4,7 @@ import { IPC } from '@shared/types'
 import type {
   AppConfig,
   CopyRequest,
+  DriveDiagnostics,
   DriveInfo,
   FileEntry,
   FileProperties,
@@ -52,6 +53,7 @@ const api = {
   },
   drives: {
     list: (): Promise<DriveInfo[]> => ipcRenderer.invoke(IPC.drivesList),
+    diagnostics: (): Promise<DriveDiagnostics> => ipcRenderer.invoke(IPC.drivesDiagnostics),
     onChanged: (callback: (drives: DriveInfo[]) => void): Unsubscribe =>
       subscribe(IPC.drivesChanged, callback),
     onConnected: (callback: (drive: DriveInfo) => void): Unsubscribe =>

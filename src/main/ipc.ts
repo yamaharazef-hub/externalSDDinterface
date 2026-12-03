@@ -13,7 +13,7 @@ import type {
   TransferProgress
 } from '@shared/types'
 import type { ConfigStore } from './config'
-import { DriveWatcher, listDrives } from './drives'
+import { DriveWatcher, getDriveDiagnostics, listDrives } from './drives'
 import {
   copyItems,
   getProperties,
@@ -107,6 +107,8 @@ export function registerIpc(deps: IpcDependencies): {
     const snapshot = watcher.snapshot()
     return snapshot.length > 0 ? snapshot : listDrives()
   })
+
+  ipcMain.handle(IPC.drivesDiagnostics, () => getDriveDiagnostics())
 
   ipcMain.handle(IPC.fsList, async (_event, dirPath: string) => {
     const options: ListOptions = { showHidden: config.get().showHidden }

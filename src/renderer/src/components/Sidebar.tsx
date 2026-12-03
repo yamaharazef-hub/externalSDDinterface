@@ -67,8 +67,10 @@ export function Sidebar(): JSX.Element {
           </button>
         </div>
         {drives.length === 0 && (
-          <div className="drive-sub" style={{ padding: '4px 9px' }}>
-            No volumes detected
+          <div className="drive-sub" style={{ padding: '4px 9px', lineHeight: 1.6 }}>
+            No volumes detected.
+            <br />
+            Check the drive has a letter in Disk Management, then refresh.
           </div>
         )}
         {drives.map((drive) => {
