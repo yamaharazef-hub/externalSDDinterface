@@ -156,8 +156,9 @@ export function CommandPalette(): JSX.Element {
       return
     }
     const timer = setTimeout(() => {
-      window.nexus.library
-        .search(state.library.root as string, normalizedQuery, undefined, 20)
+      const search = window.nexus?.library?.search
+      if (typeof search !== 'function') return
+      search(state.library.root as string, normalizedQuery, undefined, 20)
         .then((response) => {
           if (!cancelled) setFileResults(response.items)
         })

@@ -31,8 +31,12 @@ export function DetailsPanel(): JSX.Element {
       setProperties(null)
       return
     }
-    window.nexus.fs
-      .properties(single.path)
+    const readProperties = window.nexus?.fs?.properties
+    if (typeof readProperties !== 'function') {
+      setProperties(null)
+      return
+    }
+    readProperties(single.path)
       .then((result) => {
         if (!cancelled) setProperties(result)
       })

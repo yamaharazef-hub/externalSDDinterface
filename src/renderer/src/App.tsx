@@ -11,6 +11,7 @@ import { SettingsModal } from './components/SettingsModal'
 import { Dialog } from './components/Dialog'
 import { ContextMenu } from './components/ContextMenu'
 import { Toasts } from './components/Toasts'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { selectedEntries, useNexus } from './store'
 
 export default function App(): JSX.Element {

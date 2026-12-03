@@ -27,7 +27,7 @@ export function TitleBar(): JSX.Element {
           <Icon name="logo" size={16} />
         </span>
         <span>
-          NEXUS<span className="brand-accent">//</span>DRIVE
+          NEXUS<span className="brand-accent">/</span>DRIVE
         </span>
       </div>
 

@@ -51,12 +51,16 @@ export function SettingsModal(): JSX.Element {
   const isWindows = Boolean(platform?.isWindows)
 
   useEffect(() => {
-    void window.nexus.drives.diagnostics().then(setDiagnostics)
+    const read = window.nexus?.drives?.diagnostics
+    if (typeof read === 'function') void read().then(setDiagnostics).catch(() => undefined)
   }, [])
 
   const rescan = async (): Promise<void> => {
     await refreshDrives()
-    setDiagnostics(await window.nexus.drives.diagnostics())
+    const read = window.nexus?.drives?.diagnostics
+    if (typeof read === 'function') {
+      setDiagnostics(await read().catch(() => null))
+    }
   }
 
   const patch = (value: Partial<AppConfig>): void => setDraft((current) => ({ ...current, ...value }))

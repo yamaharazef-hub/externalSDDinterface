@@ -42,13 +42,12 @@ export function LibraryView(): JSX.Element {
     }
     setSearching(true)
     const timer = setTimeout(() => {
-      window.nexus.library
-        .search(
-          library.root as string,
-          library.query,
-          library.selectedLibrary ?? undefined,
-          500
-        )
+      const search = window.nexus?.library?.search
+      if (typeof search !== 'function') {
+        setSearching(false)
+        return
+      }
+      search(library.root as string, library.query, library.selectedLibrary ?? undefined, 500)
         .then((response) => {
           if (cancelled) return
           setResults(response.items)

@@ -203,11 +203,11 @@ export const useNexus = create<NexusState>()((set, get) => ({
       ])
       set({ platform, config, drives, initialized: true })
 
-      window.nexus.drives.onChanged((nextDrives) => {
+      window.nexus.drives.onChanged?.((nextDrives) => {
         set({ drives: nextDrives })
       })
 
-      window.nexus.drives.onConnected((drive) => {
+      window.nexus.drives.onConnected?.((drive) => {
         get().addToast({
           tone: 'success',
           title: `${drive.name} connected`,
@@ -249,7 +249,7 @@ export const useNexus = create<NexusState>()((set, get) => ({
         }))
       })
 
-      window.nexus.config.onChanged((nextConfig) => set({ config: nextConfig }))
+      window.nexus.config.onChanged?.((nextConfig) => set({ config: nextConfig }))
 
       const first =
         drives.find((drive) => drive.isExternal) ??

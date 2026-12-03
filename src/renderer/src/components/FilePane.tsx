@@ -55,8 +55,9 @@ function readDragPaths(event: React.DragEvent): string[] {
       // ignore malformed payload
     }
   }
-return window.nexus.fs.consumeDroppedPaths()
-  }
+  const consume = window.nexus?.fs?.consumeDroppedPaths
+  return typeof consume === 'function' ? consume() : []
+}
 
 function canDrop(event: React.DragEvent): boolean {
   const types = Array.from(event.dataTransfer.types)
@@ -498,7 +499,7 @@ export const FilePane = memo(function FilePane({
                 top: 0,
                 left: 0,
                 width: '100%',
-                height: 34,
+                height: 32,
                 transform: `translateY(${virtualRow.start}px)`
               })
             })}
