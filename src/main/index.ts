@@ -142,6 +142,17 @@ function buildTrayMenu(): Menu {
         })
       }
     },
+    {
+      label: 'Game Mode (reduce background activity)',
+      type: 'checkbox',
+      checked: config.get().gameMode,
+      click: (item) => {
+        void config.set({ gameMode: item.checked }).then((next) => {
+          applyConfig(next)
+          broadcast(IPC.configChanged, next)
+        })
+      }
+    },
     { type: 'separator' },
     {
       label: 'Quit NexusDrive',
@@ -170,6 +181,10 @@ function applyConfig(next: AppConfig): void {
       args: ['--hidden']
     })
   }
+  // Game Mode slows drive polling and stops background indexing. It cannot
+  // make the physical disk faster, but it avoids competing for disk/CPU.
+  watcher.setPollInterval(next.gameMode ? 10000 : 2500)
+  if (next.gameMode) library.cancelAll()
   tray?.setContextMenu(buildTrayMenu())
 }
 
@@ -184,7 +199,7 @@ function handleDriveConnected(drive: DriveInfo): void {
       send()
     }
   }
-  if (current.autoIndexOnConnect) {
+  if (current.autoIndexOnConnect && !current.gameMode) {
     void library.index(drive.root, drive.id).catch(() => undefined)
   }
 }

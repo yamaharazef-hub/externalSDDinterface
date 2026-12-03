@@ -18,6 +18,11 @@ export function StatusBar(): JSX.Element {
         <span className="status-dot" />
         {state.platform?.isWindows ? 'WATCHER' : 'MANUAL'}
       </span>
+      {state.config?.gameMode && (
+        <span className="status-item" style={{ color: 'var(--amber)' }}>
+          GAME MODE
+        </span>
+      )}
       <span className="status-item">{pane.path ?? 'No folder open'}</span>
       {pane.path && <span className="status-item">{pane.entries.length.toLocaleString()} items</span>}
       {selected.length > 0 && (

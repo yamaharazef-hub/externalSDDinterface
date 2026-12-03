@@ -10,6 +10,7 @@ export function defaultConfig(): AppConfig {
     autoOpenOnConnect: true,
     launchAtLogin: false,
     autoIndexOnConnect: true,
+    gameMode: false,
     showHidden: false,
     viewMode: 'list',
     minimizeToTray: true,
@@ -32,6 +33,7 @@ function sanitize(raw: unknown): AppConfig {
       typeof input.autoIndexOnConnect === 'boolean'
         ? input.autoIndexOnConnect
         : fallback.autoIndexOnConnect,
+    gameMode: typeof input.gameMode === 'boolean' ? input.gameMode : fallback.gameMode,
     showHidden: typeof input.showHidden === 'boolean' ? input.showHidden : fallback.showHidden,
     viewMode: input.viewMode === 'grid' || input.viewMode === 'list' ? input.viewMode : 'list',
     minimizeToTray:

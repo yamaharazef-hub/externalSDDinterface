@@ -41,6 +41,7 @@ export function SettingsModal(): JSX.Element {
         autoOpenOnConnect: true,
         launchAtLogin: false,
         autoIndexOnConnect: true,
+        gameMode: false,
         showHidden: false,
         viewMode: 'list',
         minimizeToTray: true,
@@ -171,6 +172,24 @@ export function SettingsModal(): JSX.Element {
               checked={draft.minimizeToTray}
               disabled={!isWindows}
               onChange={(checked) => patch({ minimizeToTray: checked })}
+            />
+          </div>
+        </section>
+
+        <section className="settings-section">
+          <div className="settings-section-title">Gaming</div>
+          <div className="setting-row">
+            <div>
+              <div className="setting-name">Game Mode</div>
+              <div className="setting-desc">
+                Pauses automatic library indexing and slows drive polling to reduce background
+                disk/CPU activity. It cannot make an HDD faster — use an SSD for the best loading
+                times and texture streaming.
+              </div>
+            </div>
+            <Toggle
+              checked={draft.gameMode}
+              onChange={(checked) => patch({ gameMode: checked })}
             />
           </div>
         </section>

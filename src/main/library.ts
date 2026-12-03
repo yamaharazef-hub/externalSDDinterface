@@ -78,6 +78,10 @@ export class LibraryService {
     return searchLibrary(index, query, libraryId, limit)
   }
 
+  cancelAll(): void {
+    for (const root of [...this.controllers.keys()]) this.cancel(root)
+  }
+
   clear(root: string): void {
     this.indexes.delete(root)
     this.cancel(root)

@@ -291,8 +291,17 @@ export class DriveWatcher extends EventEmitter {
   private drives = new Map<string, DriveInfo>()
   private seeded = false
 
-  constructor(private readonly intervalMs = 2500) {
+  constructor(private intervalMs = 2500) {
     super()
+  }
+
+  setPollInterval(intervalMs: number): void {
+    if (this.intervalMs === intervalMs) return
+    this.intervalMs = intervalMs
+    if (this.timer) {
+      clearInterval(this.timer)
+      this.timer = setInterval(() => void this.poll(), this.intervalMs)
+    }
   }
 
   start(): void {

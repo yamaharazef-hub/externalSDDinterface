@@ -87,6 +87,8 @@ export interface AppConfig {
   launchAtLogin: boolean
   /** Build/refresh the smart library index when an external drive connects. */
   autoIndexOnConnect: boolean
+  /** Reduce background disk/CPU activity while gaming. Does not change hardware speed. */
+  gameMode: boolean
   showHidden: boolean
   viewMode: ViewMode
   minimizeToTray: boolean
