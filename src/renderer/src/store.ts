@@ -195,6 +195,15 @@ export const useNexus = create<NexusState>()((set, get) => ({
   init: async () => {
     if (initialized) return
     initialized = true
+    if (typeof window === 'undefined' || !window.nexus) {
+      set({ initialized: true })
+      get().addToast({
+        tone: 'error',
+        title: 'Preload bridge unavailable',
+        message: 'The Electron preload script did not load. Restart the app after rebuilding.'
+      })
+      return
+    }
     try {
       const [platform, config, drives] = await Promise.all([
         window.nexus.platform.info(),

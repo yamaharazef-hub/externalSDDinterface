@@ -86,7 +86,10 @@ function createWindow(): BrowserWindow {
       preload: join(preloadDir, preloadFile),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true,
+      // The preload bundle is ESM (index.mjs). Electron only supports ESM
+      // preloads when the renderer sandbox is disabled; with sandbox: true
+      // the bridge silently fails and window.nexus is undefined.
+      sandbox: false,
       spellcheck: false
     }
   })
