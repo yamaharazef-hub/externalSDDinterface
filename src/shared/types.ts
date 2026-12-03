@@ -155,6 +155,8 @@ export interface PlatformInfo {
 export interface DriveDiagnostics {
   lastError: string | null
   lastScanAt: number
+  driveCount: number
+  source: 'powershell' | 'native' | 'merged' | 'unknown'
 }
 
 /** IPC channel names — single source of truth for main + preload. */

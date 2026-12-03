@@ -79,7 +79,7 @@ function createWindow(): BrowserWindow {
     minHeight: 680,
     show: false,
     frame: false,
-    backgroundColor: '#05070c',
+    backgroundColor: '#f3f5f9',
     title: 'NexusDrive',
     icon: resourcePath('icon.png'),
     webPreferences: {

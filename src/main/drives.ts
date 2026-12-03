@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { EventEmitter } from 'node:events'
 import { userInfo } from 'node:os'
 import { promisify } from 'node:util'
-import type { DriveInfo } from '@shared/types'
+import type { DriveDiagnostics, DriveInfo } from '@shared/types'
 
 const execFileAsync = promisify(execFile)
 
@@ -99,9 +99,16 @@ function parseWindowsDrives(stdout: string): DriveInfo[] {
 
 let lastDriveError: string | null = null
 let lastDriveScanAt = 0
+let lastDriveCount = 0
+let lastDriveSource: DriveDiagnostics['source'] = 'unknown'
 
-export function getDriveDiagnostics(): { lastError: string | null; lastScanAt: number } {
-  return { lastError: lastDriveError, lastScanAt: lastDriveScanAt }
+export function getDriveDiagnostics(): DriveDiagnostics {
+  return {
+    lastError: lastDriveError,
+    lastScanAt: lastDriveScanAt,
+    driveCount: lastDriveCount,
+    source: lastDriveSource
+  }
 }
 
 /**
@@ -139,6 +146,13 @@ async function listWindowsDrivesFallback(): Promise<DriveInfo[]> {
 
 async function listWindowsDrives(): Promise<DriveInfo[]> {
   lastDriveScanAt = Date.now()
+
+  // Always run the native probe. PowerShell gives richer metadata, but a
+  // drive must never disappear just because CIM/Get-Disk is unavailable.
+  const nativePromise = listWindowsDrivesFallback()
+  let psDrives: DriveInfo[] = []
+  let psError: string | null = null
+
   try {
     const { stdout } = await execFileAsync(
       'powershell.exe',
@@ -153,16 +167,33 @@ async function listWindowsDrives(): Promise<DriveInfo[]> {
       ],
       { windowsHide: true, timeout: 20000, maxBuffer: 8 * 1024 * 1024, encoding: 'utf8' }
     )
-    const drives = parseWindowsDrives(stdout)
-    if (drives.length > 0) {
-      lastDriveError = null
-      return drives
-    }
-    lastDriveError = 'PowerShell returned no volumes'
+    psDrives = parseWindowsDrives(stdout)
+    if (psDrives.length === 0) psError = 'PowerShell returned no volumes'
   } catch (error) {
-    lastDriveError = error instanceof Error ? error.message : String(error)
+    psError = error instanceof Error ? error.message : String(error)
   }
-  return listWindowsDrivesFallback()
+
+  const nativeDrives = await nativePromise
+  const merged = new Map<string, DriveInfo>()
+  for (const drive of nativeDrives) merged.set(drive.id.toUpperCase(), drive)
+
+  let addedByPowerShell = false
+  for (const drive of psDrives) {
+    const key = drive.id.toUpperCase()
+    const native = merged.get(key)
+    if (!native) addedByPowerShell = true
+    merged.set(key, native ? { ...native, ...drive } : drive)
+  }
+
+  const drives = [...merged.values()].sort((a, b) => a.id.localeCompare(b.id))
+  lastDriveCount = drives.length
+  lastDriveSource =
+    psDrives.length === 0 ? 'native' : addedByPowerShell || nativeDrives.length > psDrives.length ? 'merged' : 'powershell'
+  lastDriveError =
+    drives.length > 0 && psError
+      ? `PowerShell unavailable — using native scan (${psError})`
+      : psError
+  return drives
 }
 
 async function describePosixMount(path: string, name: string, isExternal: boolean): Promise<DriveInfo | null> {

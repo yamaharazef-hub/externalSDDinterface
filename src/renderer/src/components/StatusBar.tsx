@@ -1,6 +1,7 @@
 import { formatBytes } from '@shared/format'
 import { Icon } from './icons'
 import { activePane, selectedEntries, useNexus } from '../store'
+import { UI_REVISION } from '../lib/build'
 
 export function StatusBar(): JSX.Element {
   const state = useNexus()

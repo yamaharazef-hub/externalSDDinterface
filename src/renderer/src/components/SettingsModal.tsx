@@ -3,6 +3,7 @@ import { DEFAULT_LIBRARIES } from '@shared/categories'
 import type { AppConfig, DriveDiagnostics, LibraryRule } from '@shared/types'
 import { Icon } from './icons'
 import { useNexus } from '../store'
+import { UI_REVISION } from '../lib/build'
 
 function Toggle({
   checked,
@@ -109,7 +110,7 @@ export function SettingsModal(): JSX.Element {
           <div>
             <h2 className="modal-title">Settings</h2>
             <div style={{ color: 'var(--text-faint)', fontSize: 11.5 }}>
-              Local configuration · stored in your user profile
+              {UI_REVISION} · local configuration stored in your user profile
             </div>
           </div>
           <button className="icon-button" style={{ marginLeft: 'auto' }} onClick={close}>
@@ -213,11 +214,19 @@ export function SettingsModal(): JSX.Element {
               <div className="setting-desc">
                 {!isWindows
                   ? 'Not used on this platform — your OS handles mounting.'
-                  : diagnostics?.lastError
-                    ? `Last scan issue: ${diagnostics.lastError}`
-                    : diagnostics?.lastScanAt
-                      ? `Last scan OK · ${new Date(diagnostics.lastScanAt).toLocaleTimeString()}`
-                      : 'Waiting for the first scan…'}
+                  : diagnostics?.lastScanAt
+                    ? `${diagnostics.driveCount} volume${diagnostics.driveCount === 1 ? '' : 's'} · ${
+                        diagnostics.source === 'native'
+                          ? 'native scan'
+                          : diagnostics.source === 'merged'
+                            ? 'PowerShell + native scan'
+                            : diagnostics.source === 'powershell'
+                              ? 'PowerShell scan'
+                              : 'scan pending'
+                      } · ${new Date(diagnostics.lastScanAt).toLocaleTimeString()}${
+                        diagnostics.lastError ? ` · ${diagnostics.lastError}` : ''
+                      }`
+                    : 'Waiting for the first scan…'}
               </div>
             </div>
             <button className="btn" onClick={() => void rescan()}>
