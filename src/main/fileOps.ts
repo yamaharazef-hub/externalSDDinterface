@@ -36,6 +36,20 @@ function splitName(name: string): { stem: string; extension: string } {
 }
 
 /**
+ * Create a directory only when it is missing. Calling mkdir on an existing
+ * drive root (for example D:\) can fail with EPERM on Windows even though
+ * the volume is writable.
+ */
+async function ensureDirectory(path: string): Promise<void> {
+  const info = await stat(path).catch(() => null)
+  if (info) {
+    if (!info.isDirectory()) throw new Error(`Not a folder: ${path}`)
+    return
+  }
+  await mkdir(path, { recursive: true })
+}
+
+/**
  * Never overwrite: append " (copy)" / " (copy 2)" until the name is free.
  * `reserved` also covers other sources in the same batch, which are planned
  * before any bytes are written.
@@ -206,7 +220,7 @@ export async function copyItems(
 
   emit(true)
   try {
-    await mkdir(request.destDir, { recursive: true })
+    await ensureDirectory(request.destDir)
     const reserved = new Set<string>()
     let scannedBytes = 0
     for (const source of request.sources) {
@@ -227,7 +241,7 @@ export async function copyItems(
 
     for (const directory of directories) {
       signal.throwIfAborted()
-      await mkdir(directory.destination, { recursive: true })
+      await ensureDirectory(directory.destination)
     }
 
     let nextIndex = 0
@@ -237,7 +251,7 @@ export async function copyItems(
     const copyOne = async (file: ScannedFile): Promise<void> => {
       signal.throwIfAborted()
       progress.currentFile = file.source
-      await mkdir(dirname(file.destination), { recursive: true })
+      await ensureDirectory(dirname(file.destination))
       const partial = `${file.destination}.nexus-part`
       let fileBytes = 0
       const counter = new Transform({
