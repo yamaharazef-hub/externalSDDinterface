@@ -62,6 +62,12 @@ npm run build:unpack # unpacked app for inspection
 
 `electron-builder` writes to `release/`. The Windows installer is per-user (no admin required), allows choosing the install directory, and creates desktop/start-menu shortcuts. For the best result run `build:win` on Windows; cross-building the NSIS target from Linux requires Wine.
 
+### Portable use
+
+`NexusDrive-1.0.0-portable.exe` can be copied to an external HDD/SSD/USB stick and run without installation. Settings and the smart-library cache are stored in a `NexusDriveData` folder beside the portable executable, so they travel with the drive. If the drive is read-only, the app falls back to the PC's user profile.
+
+Windows 10/11 does not allow programs on USB drives to launch themselves silently. The portable app must be started manually on each PC. Automatic opening on drive connection requires NexusDrive to already be running on that PC (installed or started from a local shortcut).
+
 > Note: the sandbox used to author this repo has no Windows GUI runtime, so the Windows installer itself is not produced here. The app is fully typechecked, unit-tested and bundled (`out/`) successfully.
 
 ## Architecture

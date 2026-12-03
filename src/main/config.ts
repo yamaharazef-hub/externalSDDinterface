@@ -1,9 +1,9 @@
-import { app } from 'electron'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { DEFAULT_LIBRARIES } from '@shared/categories'
 import type { AppConfig } from '@shared/types'
+import { appDataDirectory } from './storagePath'
 
 export function defaultConfig(): AppConfig {
   return {
@@ -67,7 +67,7 @@ export class ConfigStore {
   private readonly filePath: string
   private writing: Promise<void> = Promise.resolve()
 
-  constructor(filePath = join(app.getPath('userData'), 'config.json')) {
+  constructor(filePath = join(appDataDirectory(), 'config.json')) {
     this.filePath = filePath
   }
 

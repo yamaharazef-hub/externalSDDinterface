@@ -9,6 +9,7 @@ import { ConfigStore } from './config'
 import { DriveWatcher, listDrives } from './drives'
 import { broadcast, registerIpc } from './ipc'
 import { LibraryService } from './library'
+import { appDataDirectory } from './storagePath'
 
 const isWindows = process.platform === 'win32'
 const startHidden = isWindows && process.argv.includes('--hidden')
@@ -21,7 +22,7 @@ const config = new ConfigStore()
 const watcher = new DriveWatcher()
 
 const library = new LibraryService(
-  join(app.getPath('userData'), 'library-cache'),
+  join(appDataDirectory(), 'library-cache'),
   () => config.get().libraries,
   (progress: LibraryProgress) => broadcast(IPC.libraryProgress, progress)
 )
